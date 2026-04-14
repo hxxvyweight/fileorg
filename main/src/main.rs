@@ -1,42 +1,58 @@
 use std::io;
 use std::fs;
+use std::env;
 
 fn main_input() -> io::Result<()> {
-    let mut input: String = String::new();
+
+        let mut input: String = String::new();
    
-    io::stdin()
-        .read_line(&mut input)
-        .expect("Failed to read line");
+        io::stdin()
+            .read_line(&mut input)
+            .expect("Failed to read line");
     
-    let input:String = input.to_lowercase(); 
+        let input:String = input.to_lowercase(); 
     
 
-    dir_choice(input.trim())?; 
-    
-    Ok(())
+        dir_choice(input.trim())?;
+        Ok(())
 }
+            
+    
 
 fn dir_choice(choice: &str) -> io::Result<()> {
-    println!("Received choice: {}\n\n", choice);
     let help = HelpInfo {
-        description: "CLI Help".to_string(),
+        description: "\nCLI Help\n".to_string(),
     };
     match choice {
         "quit" => {
-            println!("Exiting...");
-            std::process::exit(0);
+            println!("Exiting...\n");
+            std::process::exit(1);
+        
         },
+        
         "help" => {
-            println!("Commands:\nQuit | \nHelp | \nDir  |");
+            println!("---- {}--------", help.description);
+
+            println!("Commands:\n\nQuit | \n\nHelp | \n\nDir  |\n");
             help.print_help();
+
         },
+
         "dir" => {
+            println!("\nEnter Directory\n---------------\n");
             file_selection()?;
         }
-        _ => {
-            println!("Unknown Command...");
-            println!("Commands:\nQuit | \nHelp | \nDir  |");
+
+        "clean" => {
+            println!("Choose files to clean");
         }
+
+        _ => {
+
+            println!("Unknown Command...\n");
+            println!("Commands:\n\nQuit | \n\nHelp | \n\nDir  |\n");
+        }
+
     }
     Ok(())
 }
@@ -44,11 +60,13 @@ fn dir_choice(choice: &str) -> io::Result<()> {
 
 fn main() -> io::Result<()> {
     
-    println!("Welcome to my Simple File Organiser!");
+    println!("Welcome to my Simple File Organiser!\n");
 
     loop {
 
-        main_input()?;
+        if let Err(e) = main_input() {
+            println!("Application Error: {}", e);
+        }
         
     }
 
@@ -61,25 +79,32 @@ fn file_selection() -> io::Result<()> {
     io::stdin()
         .read_line(&mut dir_input) 
         .expect("Failed to read");
-    let dir_input = dir_input.trim();
-
-    let entries = fs::read_dir(dir_input)?;
+     let dir_path = dir_input.trim();
+     
+     let dash = "------------------";
     
-    for entry in entries {
-        let entry = entry?;
-        println!("Found: {:?}", entry.path());
-    }
-    match entry {
-        _ => {
-            println!("Not a valid Directory!")?;
-        }
-        " " => {
-            println!("Commands:\nQuit | \nHelp | \nDir  |");
-        }
-    Ok(())
+     match fs::read_dir(dir_path) {
+         Ok(entries) => {
+             for entry in entries {
+                 let entry = entry?;
+                 println!("\n\nFound {:?},", entry.path());
+                 println!("");
 
+             }
+         }
+         Err(e) => println!("Error accessing Directory: {}", e),
+     }
+     env::set_current_dir(dir_path)?;
 
+     println!("{}\nCurrent Directory: {}\n{}\n", dash, dir_path, dash);
+        
+
+     println!("Commands: Quit | Help | Dir | Clean | Auto-Sort | \n");
+    
+     Ok(())
 }
+    
+
 
 struct HelpInfo {
     description: String,
@@ -87,7 +112,8 @@ struct HelpInfo {
 
 impl HelpInfo {
     fn print_help(&self) {
-        println!("Welcome to this page's help screen. For now, this only discusses the Dir command.\n\
-             With Dir, type in your desired directory. You should receive info about the contents.");
+        println!("\nWelcome to this page's help screen. For now, this only discusses the Dir command.\n\
+             \nWith Dir, type in your desired directory. You should receive info about the contents.\
+             \n\nOnce you've chosen a valid Directory, type 'Clean' to autosort to relative file type.");
     }
 }
